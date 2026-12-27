@@ -1,0 +1,18 @@
+# Save this file as: C:\Users\<YourWindowsUsername>\.wslconfig
+# Then run `wsl --shutdown` in PowerShell once.
+
+[general]
+instanceIdleTimeout=-1
+
+[wsl2]
+networkingMode=mirrored
+dnsTunneling=true
+autoProxy=true
+memory=4GB
+processors=2
+swap=2GB
+vmIdleTimeout=-1
+
+[experimental]
+autoMemoryReclaim=gradual
+hostAddressLoopback=true

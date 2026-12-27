@@ -1,0 +1,8 @@
+[Unit]
+Description=SmartHome weekly backup outside WSL
+After=local-fs.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=__REPO_DIR__
+ExecStart=__REPO_DIR__/scripts/backup.sh

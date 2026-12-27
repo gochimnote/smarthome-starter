@@ -1,0 +1,158 @@
+# Rename to lighting.yaml and replace `light.living_room_curtain_light` with your entity ID.
+
+input_number:
+  living_room_curtain_brightness:
+    name: "거실 간접등 저장 밝기"
+    min: 1
+    max: 254
+    step: 1
+    mode: slider
+
+script:
+  living_room_curtain_fade:
+    alias: "Living room curtain cove - gamma fade"
+    description: "Smoothly fade the light in or out using a gamma 2.2 curve."
+    mode: restart
+    fields:
+      direction:
+        description: "Fade direction: 'in' or 'out'"
+        example: "in"
+      duration:
+        description: "Total fade duration in seconds"
+        default: 5
+      steps:
+        description: "Number of hardware-interpolated transition segments"
+        default: 5
+      gamma:
+        description: "Gamma exponent (>1 slows low-brightness changes)"
+        default: 2.2
+    variables:
+      fade_dir: "{{ direction | default('in') }}"
+      total_sec: "{{ duration | default(5) | float(5) }}"
+      seg_count: "{{ [steps | default(5) | int(5), 1] | max }}"
+      seg_sec: "{{ (total_sec / seg_count) | round(2) }}"
+      seg_ms: "{{ (seg_sec * 1000) | round(0) | int }}"
+      gamma_exp: "{{ gamma | default(2.2) | float(2.2) }}"
+      saved_b: "{{ states('input_number.living_room_curtain_brightness') | int(43) }}"
+      current_b: "{{ state_attr('light.living_room_curtain_light', 'brightness') }}"
+      base_b: >-
+        {% if fade_dir == 'out' and current_b is number %}
+          {{ [current_b | int, 1] | max }}
+        {% else %}
+          {{ [saved_b | int, 1] | max }}
+        {% endif %}
+    sequence:
+      - if:
+          - condition: template
+            value_template: "{{ fade_dir == 'in' }}"
+        then:
+          - action: light.turn_on
+            target:
+              entity_id: light.living_room_curtain_light
+            data:
+              brightness: 1
+              transition: 0
+          - delay:
+              milliseconds: 150
+        else:
+          - if:
+              - condition: template
+                value_template: "{{ current_b is number }}"
+            then:
+              - action: input_number.set_value
+                target:
+                  entity_id: input_number.living_room_curtain_brightness
+                data:
+                  value: "{{ [current_b | int, 1] | max }}"
+      - repeat:
+          count: "{{ seg_count | int }}"
+          sequence:
+            - action: light.turn_on
+              target:
+                entity_id: light.living_room_curtain_light
+              data:
+                brightness: >-
+                  {% set n = seg_count | int %}
+                  {% set t = (repeat.index / n) if fade_dir == 'in' else ((n - repeat.index) / n) %}
+                  {{ [1, (1 + ((base_b | int) - 1) * (t ** (gamma_exp | float))) | round(0) | int] | max }}
+                transition: "{{ seg_sec | float }}"
+            - delay:
+                milliseconds: "{{ seg_ms | int }}"
+      - if:
+          - condition: template
+            value_template: "{{ fade_dir == 'out' }}"
+        then:
+          - delay:
+              milliseconds: 200
+          - action: light.turn_off
+            target:
+              entity_id: light.living_room_curtain_light
+            data:
+              transition: 0
+          - delay:
+              milliseconds: 300
+
+automation:
+  - id: living_room_curtain_brightness_memory
+    alias: "Remember living room curtain light brightness"
+    description: "Save the selected brightness while the light is on (skip while fade script runs)."
+    triggers:
+      - trigger: state
+        entity_id: light.living_room_curtain_light
+        attribute: brightness
+      - trigger: state
+        entity_id: light.living_room_curtain_light
+        from: "off"
+        to: "on"
+    conditions:
+      - condition: state
+        entity_id: light.living_room_curtain_light
+        state: "on"
+      - condition: state
+        entity_id: script.living_room_curtain_fade
+        state: "off"
+      - condition: template
+        value_template: "{{ state_attr('light.living_room_curtain_light', 'brightness') is number }}"
+    actions:
+      - action: input_number.set_value
+        target:
+          entity_id: input_number.living_room_curtain_brightness
+        data:
+          value: "{{ state_attr('light.living_room_curtain_light', 'brightness') | int }}"
+    mode: restart
+
+  - id: living_room_curtain_light_sunset_on
+    alias: "Living room curtain cove - fade in at sunset"
+    description: "Fade in to the remembered brightness over 5 seconds using a gamma 2.2 curve."
+    triggers:
+      - trigger: sun
+        event: sunset
+        offset: "-00:30:00"
+    conditions: []
+    actions:
+      - action: script.living_room_curtain_fade
+        data:
+          direction: "in"
+          duration: 5
+          steps: 5
+          gamma: 2.2
+    mode: single
+
+  - id: living_room_curtain_light_2330_off
+    alias: "Living room curtain cove - fade out at 23:30"
+    description: "If currently on, fade out over 5 seconds using a gamma 2.2 curve, then turn off."
+    triggers:
+      - trigger: time
+        at: "23:30:00"
+    conditions:
+      - condition: state
+        entity_id: light.living_room_curtain_light
+        state: "on"
+    actions:
+      - action: script.living_room_curtain_fade
+        data:
+          direction: "out"
+          duration: 5
+          steps: 5
+          gamma: 2.2
+    mode: single

@@ -1,0 +1,20 @@
+input_boolean:
+  homekit_test_switch:
+    name: HomeKit Test Switch
+    icon: mdi:lightbulb
+
+homekit:
+  - name: SmartHome Bridge
+    port: 21063
+    filter: &homekit_filter
+      include_entities:
+        # Step 2 test switch (replace with your real cover/light entities later)
+        - input_boolean.homekit_test_switch
+        # - cover.bedroom_curtain
+        # - light.living_room_curtain_light
+
+  # Optional: Second bridge for a family member's iPhone when you don't own an Apple Home Hub.
+  # Remember to also allow TCP 21064 in the WSL Hyper-V firewall rule!
+  # - name: SmartHome Bridge 2
+  #   port: 21064
+  #   filter: *homekit_filter

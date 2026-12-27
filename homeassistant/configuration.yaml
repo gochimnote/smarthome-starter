@@ -1,0 +1,11 @@
+default_config:
+
+homeassistant:
+  name: Home
+  time_zone: Asia/Seoul
+  unit_system: metric
+  packages: !include_dir_named packages
+
+automation: !include automations.yaml
+script: !include scripts.yaml
+scene: !include scenes.yaml

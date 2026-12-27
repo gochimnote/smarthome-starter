@@ -1,0 +1,33 @@
+# Rename to curtain.yaml and replace `cover.bedroom_curtain` with your entity ID.
+
+automation:
+  - id: bedroom_curtain_morning_open
+    alias: "Bedroom curtain - open in the morning"
+    description: "Open the motorized curtain automatically at 07:30."
+    triggers:
+      - trigger: time
+        at: "07:30:00"
+    conditions:
+      - condition: state
+        entity_id: cover.bedroom_curtain
+        state: "closed"
+    actions:
+      - action: cover.open_cover
+        target:
+          entity_id: cover.bedroom_curtain
+
+  - id: bedroom_curtain_sunset_close
+    alias: "Bedroom curtain - close after sunset"
+    description: "Close the motorized curtain automatically 15 minutes after sunset."
+    triggers:
+      - trigger: sun
+        event: sunset
+        offset: "00:15:00"
+    conditions:
+      - condition: state
+        entity_id: cover.bedroom_curtain
+        state: "open"
+    actions:
+      - action: cover.close_cover
+        target:
+          entity_id: cover.bedroom_curtain
